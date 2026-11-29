@@ -79,6 +79,12 @@ Defaults on in master. Effects are the measured ones in the cited place.
 - **Alliance offer guard (2026-11-27, `claude/project-thread-pu9v64`, not measured):** `plan_diplomacy` (`crates/ai/src/diplomacy.rs`) skips an Alliance offer to a team at War with anyone whose Peace the seat accepts the same turn; the core now withdraws such offers at the boundary anyway (`resolve_boundary`, rules reference diplomacy).
 - **Pillaging, economic raids, and blocked-tile repair guard (no gene; rules 68, 2026-11-28, `gemini/pillaging-and-tile-denial`, PR #426, not gate-measured):** `military.rs::pillage_heal` pillages enemy Farms/Pastures to heal wounded units before `recover_wounded`, `pillage_standing` pillages valuable enemy improvements after combat passes, and `raid_enemy_resources` sends spare mobile units to deny enemy strategic deposits and pillageable tiles. `economic_automation.rs` and `production.rs::improvement_value` skip building or repairing improvements on `TileView::blocked` tiles while an enemy occupies them, and `search/determinize.rs` preserves observed/remembered `improved` and `pillaged` tile state in rollout maps.
 
+## Opt-in candidate genes (default 0, pending acceptance gate)
+
+Disabled by default in master; awaiting the full 96-paired-run hill-climb acceptance gate (`tools/hill-climb/README.md`) and design review before any default change.
+
+- **Trailing-AI science catch-up and visible-leader counter research** (`trailing_science_focus` 0, `leader_counter_research` 0, `counter_tech` 0; 2026-11-28, `gemini/late-game-trailing-science`, Refs #367): strict Pillar 6 (`PlayerView` public standings and visible units/air sightings only; no rules, default, or pin change). When enabled (`1`), trailing Hard empires boost `Library`/`University`/`ResearchLab` in safe productive cities (never overriding city-defense emergencies or unguarded-city garrison floors) and boost `Writing`/`Education`/`PrintingPress`/`Electronics` plus a soft, bounded bonus (up to +240, respecting value-per-Science and hysteresis) for current-era techs unlocking counters to visible leader unit classes. Includes the exploratory `crates/sim/examples/trailing_science.rs` diagnostic harness (reporting running-game and surviving-seat denominators alongside conditional checkpoint means). No benchmark or acceptance evidence is committed in this PR; both genes remain off by default until full hill-climb acceptance and design review pass.
+
 ## 3. Tried and failed (do not re-propose)
 
 | Idea | Why it failed | Where |
