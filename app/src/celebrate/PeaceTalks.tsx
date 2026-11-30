@@ -176,6 +176,7 @@ function TermsPlate({ view, team, close }: { view: PlayerView; team: TeamId; clo
   const orders = useGame((s) => s.orders[s.seat] ?? []);
   const [gold, setGold] = useState(0);
   const action = view.diplomacy.actions.find((a) => a.order.type === 'ProposeTreaty' && a.order.kind === 'Peace' && a.order.to === team);
+  const peaceAvailable = !!action && !action.blocked_reason;
   const forecast = offerGoldForecast(view, gold, orders);
   const engineBlocked = action?.blocked_reason ?? (!action ? 'Peace is unavailable now.' : null);
   const blocked = engineBlocked ?? forecast?.error ?? null;
@@ -208,7 +209,7 @@ function TermsPlate({ view, team, close }: { view: PlayerView; team: TeamId; clo
           </div>
         </div>
         <div className="pt-add">
-          {dealsOn(view) ? <DealGold view={view} orders={orders} gold={gold} onChange={setGold} /> : <p className="pt-deal-none">Peace has no Gold term in this game.</p>}
+          {dealsOn(view) ? <DealGold view={view} orders={orders} gold={gold} onChange={setGold} team={team} kinds={peaceAvailable ? ['Peace'] : []} /> : <p className="pt-deal-none">Peace has no Gold term in this game.</p>}
         </div>
         <footer className="pt-deal-foot">
           {engineBlocked && <p className="pt-blocked">{engineBlocked}</p>}
