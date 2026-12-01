@@ -971,7 +971,7 @@ exports[`eras: core behavior > a received free-technology grant is limited to th
 [
   {
     "index": 0,
-    "message": "Mathematics is not in your era: free technologies come from the Ancient era",
+    "message": "Mathematics requires Writing",
   },
 ]
 `;
@@ -980,7 +980,7 @@ exports[`eras: core behavior > a received free-technology grant is limited to th
 [
   {
     "index": 0,
-    "message": "Mathematics is not in your era: free technologies come from the Ancient era",
+    "message": "Mathematics requires Writing",
   },
 ]
 `;
@@ -991,6 +991,7 @@ exports[`eras: core behavior > a received free-technology grant is limited to th
 {
   "choices": [
     "Writing",
+    "IronWorking",
   ],
   "from": 0,
   "pending": 3,
@@ -1019,7 +1020,6 @@ exports[`eras: core behavior > a received free-technology grant is limited to th
   "free_techs": {
     "choices": [
       "Mathematics",
-      "Engineering",
       "IronWorking",
       "CodeOfLaws",
       "Philosophy",
@@ -1772,7 +1772,7 @@ exports[`eras: core behavior > refuses and accepts research orders with the same
 [
   {
     "index": 0,
-    "message": "Mathematics is in the Classical era: finish the Ancient era first",
+    "message": "Mathematics requires Writing",
   },
 ]
 `;
@@ -1792,7 +1792,7 @@ exports[`eras: core behavior > refuses and accepts research orders with the same
 [
   {
     "index": 0,
-    "message": "Engineering is in the Classical era: queue the rest of the Ancient era before it",
+    "message": "Engineering requires Masonry, Mathematics queued before it",
   },
 ]
 `;
@@ -1985,7 +1985,7 @@ exports[`eras: core behavior > the research view, catalog and schedule agree 2`]
     },
     "era": 1,
     "known_by": 0,
-    "researchable": false,
+    "researchable": true,
     "tech": "IronWorking",
     "turns": 4,
   },
@@ -2589,6 +2589,7 @@ exports[`eras: core behavior > the research view, catalog and schedule agree 3`]
   "Masonry",
   "Currency",
   "Writing",
+  "IronWorking",
 ]
 `;
 
@@ -2758,7 +2759,7 @@ exports[`eras: core behavior > the research view, catalog and schedule agree 6`]
     },
     "era": 1,
     "known_by": 0,
-    "researchable": false,
+    "researchable": true,
     "tech": "IronWorking",
     "turns": 19,
   },
@@ -3361,6 +3362,7 @@ exports[`eras: core behavior > the research view, catalog and schedule agree 7`]
 [
   "Masonry",
   "Writing",
+  "IronWorking",
 ]
 `;
 
