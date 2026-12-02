@@ -376,9 +376,9 @@ stage) joins the sharing, as if it had damaged the garrison itself.
 
 **Promotions**: automatic, **no choice of tree** (`rules/promotion.rs`). Ordinarily 5 levels,
 each +10% of base melee/ranged strength; XP from fights (ratio-based, capped at 8) and city
-attacks (3, or 10 for the kill: every attacker in the stage whose hits, after the Walls bar
-soaks its share of each in fight order (`combat::city_hit`), leave the city at 0 HP; a hit the
-Walls absorb earns 3, since rules 87). All Sparta military spawn at level 1, gain XP 50% faster
+attacks (3, or 10 for the kill: every attacker of the city in a stage that leaves it at 0 HP,
+counted after the Walls bar soaks its share of each hit in fight order (`combat::city_hit`);
+since rules 87, a stage the Walls keep the city standing through earns 3). All Sparta military spawn at level 1, gain XP 50% faster
 (rounded up after the ordinary XP calculation), and alone may reach level 6, Iron Guard,
 at 318 XP. This applies to Oathbearers once, not as a second strength bonus
 (`game.rs::spawn_unit`, `rules/promotion.rs::threshold_for,combat_xp,level_for`).
