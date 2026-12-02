@@ -245,4 +245,11 @@ Every word a player reads (sheets, cards, the Guide, tooltips, breakdowns, repor
 
 - **City automation and feature discovery (Sam, 2026-11-27):** One **Automate** toggle (`I`), with no focus dropdown. Automation develops the economy: Gold first, then Science and Production, and growth when it improves the payoff. Include useful tile improvements, and compare growth/production/income choices in city simulations. With the advisor enabled, suggest automation once managing established cities becomes routine. Every useful mechanic needs a plausible in-game teaching trigger; gameplay and advisor reviews check this, including optional conveniences such as Auto-explore.
 
+### Research and strategic screens (Sam, 2026-11-29)
+
+Research is one full-screen tech tree, without a This era toggle. Browsing a technology explains its named benefits before committing a clear research action. Number the actual research queue from 1 on its nodes; distinguish proposed paths from committed orders. Keep future eras quieter than available choices, and give cards horizontal breathing room. Large browse-and-compare screens (factions, city overview, victory and guide) use full-screen takeovers; focused confirmations remain compact.
+
+The technology layout must communicate development, not arbitrary staggering (Sam, 2026-11-29). Compare visual variants before another structural rewrite. Sam permits proposing new prerequisites where they improve meaningful research paths; distinguish proposed rule changes from the implemented prerequisite graph.
+
+Approved follow-up (#441, Sam, 2026-11-29): use real prerequisite branches with a rolling two-era foundation rule, not the proposed 3-of-5 threshold. The interface must expose both missing direct prerequisites and the older-era technologies needed for a route, while distinguishing preview from the committed queue. The core exports these requirements; presentation and previews use the shared research helpers.
 - A card family has one player-facing name, used by the card, its note and the Guide (World Age peaceful/war cards; UI review 2026-12-01). When a reward can land the moment it is revealed (a peaceful Age card already met), the reveal screen names it and says it scored at once; a met card waiting for turn end says so ("met, scores at turn end").

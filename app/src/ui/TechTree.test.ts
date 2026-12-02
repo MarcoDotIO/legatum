@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { RULES, TECHS } from '../data';
 import type { PlayerView, TechId, TechOption } from '../types';
-import { goalForecast, treeColumns, treeLinks } from './TechTree';
+import { goalForecast, treeColumns } from './TechTree';
 
 const eraOf = (t: TechId): number => (RULES.techs as unknown as Record<TechId, { era: number }>)[t].era;
 const catalog: TechOption[] = TECHS.map((tech) => ({ tech, era: eraOf(tech), cost: { total: 100, parts: [] } as never, turns: 1, researchable: false, known_by: 0 }));
@@ -14,14 +14,7 @@ it('lays out every technology once, five to an era, with the spear line on top',
   expect(cols.every((c) => c.length === 5)).toBe(true);
 });
 
-it('links each unit and building line forward across eras, never inside one era', () => {
-  const links = treeLinks(eraOf);
-  expect(links.length).toBeGreaterThan(20);
-  for (const l of links) expect(eraOf(l.to)).toBeGreaterThan(eraOf(l.from));
-  expect(new Set(links.map((l) => l.line))).toEqual(new Set(['Melee', 'Ranged', 'Mounted', 'Air', 'Economy']));
-});
-
-it('forecasts a goal from its missing prerequisites and E - 2 foundations, at one a turn at least', () => {
+it('forecasts a goal from its missing prerequisites and older foundations, at one a turn at least', () => {
   const cols = treeColumns(catalog);
   // Feudalism (Medieval, era 2) requires CodeOfLaws + Mathematics (Classical) plus every Ancient tech (already known here).
   const goal = cols[2][0];
