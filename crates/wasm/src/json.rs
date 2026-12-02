@@ -475,7 +475,9 @@ mod tests {
         // Rules 87: balance batch (#731) — Germany every-city Ruhr Foundries (min 4), Athens
         // capture free tech restricted to Athens's known techs (`Player::free_techs_pool`), flat +1
         // bare terrain improvements vs +2/+3 bonus resources, and city upkeep 5 free / 5 max.
-        assert_eq!(legatum_core::RULES_VERSION, 87);
+        // Rules 88: core bug batch (Walls-aware city XP, holds cleared on "One more turn", Siege
+        // and upgrades take Iron in list order); save shape unchanged.
+        assert_eq!(legatum_core::RULES_VERSION, 88);
         let mut setup = GameSetup::all_ai(3);
         setup.players[0].faction = legatum_core::Faction::Egypt;
         let mut state = legatum_core::new_game(&setup);

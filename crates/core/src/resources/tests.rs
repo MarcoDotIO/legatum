@@ -1083,3 +1083,20 @@ fn the_unit_card_offers_siege_at_zero_gold_and_reports_iron_shortage() {
         assert!(u.siege_offer.is_none());
     }
 }
+
+/// Siege and unit upgrades share spare Iron in list order, in validation as in resolution: two
+/// Siege orders ahead of an Iron upgrade take the last 2 Iron, so the upgrade is the one refused.
+#[test]
+fn siege_and_upgrades_take_iron_in_list_order() {
+    let (mut s, a, b) = siege_game();
+    let c = spawn_unit(&mut s, P0, UnitKind::Spearman, at(5, 6));
+    let list = vec![siege(a), siege(b), Order::UpgradeUnit { unit: c }];
+    let refused: Vec<usize> = validate_orders(&s, P0, &list)
+        .iter()
+        .map(|e| e.index)
+        .collect();
+    assert_eq!(refused, vec![2]);
+    let (next, _) = resolve_turn(&s, &orders(P0, list));
+    assert!(next.units[&a].siege && next.units[&b].siege);
+    assert_eq!(next.units[&c].kind, UnitKind::Spearman);
+}
