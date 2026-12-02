@@ -562,6 +562,8 @@ export class RemoteClient implements GameClient {
           this.orders = [];
           this.sentOrders = '[]';
           this.unsentOrders = null;
+          // Lists sent for the turn that resolved get no reply: the host drops a past turn's frame.
+          this.validatingOrders = [];
         }
         if (resync || resetOrders) this.errors = [];
         if (resetOrders && !turn) this.lastTurn = null;

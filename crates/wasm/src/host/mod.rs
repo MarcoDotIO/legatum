@@ -703,11 +703,18 @@ impl Host {
         let game = self.game.as_mut().ok_or("No game in progress")?;
         if let ClientMessage::Orders { game_id, turn, .. }
         | ClientMessage::Ready { game_id, turn, .. } = &message
-            && (game_id != &game.id || *turn != game.session.state.turn)
         {
-            return Err(
-                "This frame is for a different game or planning turn. Refresh your view.".into(),
-            );
+            // Sent for a turn that resolved before it arrived (a turn timer, a teammate's Ready):
+            // the guest already has the new turn's view, so there is nothing to tell it.
+            if game_id == &game.id && *turn < game.session.state.turn {
+                return Ok(());
+            }
+            if game_id != &game.id || *turn != game.session.state.turn {
+                return Err(
+                    "This frame is for a different game or planning turn. Refresh your view."
+                        .into(),
+                );
+            }
         }
         if let ClientMessage::GameRelease { seat } = message {
             if !self.connections[&connection].local {
@@ -1926,7 +1933,8 @@ mod tests {
         expected.message(eb, ready(&expected, true)).unwrap();
         host.tick_turn_timer(900_000.0);
         assert_eq!(host.status(true).turn, 2);
-        assert!(host.message(a, stale_ready).is_err());
+        // Sent for the turn that expired: dropped quietly, changing nothing.
+        assert!(host.message(a, stale_ready).is_ok());
         assert_eq!(
             host.game.as_ref().unwrap().session.state.hash(),
             expected.game.as_ref().unwrap().session.state.hash()
@@ -2135,6 +2143,42 @@ mod tests {
         join(&mut host, b, 1);
         host.message(b, ready(&host, true)).unwrap();
         assert_eq!(host.status(true).turn, 2);
+    }
+
+    /// Orders or Ready sent for a turn that resolved before the host read them (a turn timer, a
+    /// teammate's Ready) are dropped quietly: the guest already has the new turn's view, and an
+    /// error would stay on its screen through the new turn.
+    #[test]
+    fn a_frame_for_a_turn_that_has_resolved_is_dropped_without_an_error() {
+        let decode = |v: Value| serde_json::from_value::<ClientMessage>(v).unwrap();
+        let mut host = two_seat_host();
+        let (a, a_messages) = peer(&mut host);
+        join(&mut host, a, 0);
+        let (b, _b) = peer(&mut host);
+        join(&mut host, b, 1);
+        let stale_ready = ready(&host, true);
+        let game_id = host.game.as_ref().unwrap().id.clone();
+        host.message(a, ready(&host, true)).unwrap();
+        host.message(b, ready(&host, true)).unwrap();
+        assert_eq!(host.status(true).turn, 2);
+        drain(&a_messages);
+        host.message(
+            a,
+            decode(
+                serde_json::json!({"type": "orders", "game_id": game_id, "turn": 1, "orders": []}),
+            ),
+        )
+        .unwrap();
+        host.message(a, stale_ready).unwrap();
+        assert!(drain(&a_messages).iter().all(|m| m["type"] != "error"));
+        assert_eq!(host.status(true).turn, 2);
+        // A frame for another game, or for a turn not yet reached, is still refused.
+        let ahead =
+            serde_json::json!({"type": "orders", "game_id": game_id, "turn": 3, "orders": []});
+        assert!(host.message(a, decode(ahead)).is_err());
+        let other =
+            serde_json::json!({"type": "orders", "game_id": "other", "turn": 2, "orders": []});
+        assert!(host.message(a, decode(other)).is_err());
     }
 
     fn two_seat_host() -> Host {
@@ -2391,10 +2435,14 @@ mod tests {
                 serde_json::json!({"type": "ready", "game_id": game, "turn": turn, "ready": true}),
                 serde_json::json!({"type": "ready", "game_id": game, "turn": turn, "ready": false}),
             ] {
-                assert!(
-                    host.message(a, decode(frame)).is_err(),
-                    "accepted wrong game/turn"
-                );
+                // A past turn's frame is dropped quietly; another game's or a later turn's is
+                // refused. Neither changes anything.
+                let result = host.message(a, decode(frame));
+                if *game == game_id && turn < 2 {
+                    assert!(result.is_ok(), "past turn's frame is dropped quietly");
+                } else {
+                    assert!(result.is_err(), "accepted wrong game/turn");
+                }
                 assert_eq!(host.game.as_ref().unwrap().seats[0].orders, pending);
                 assert!(host.status(true).seats[0].ready);
                 assert_eq!(host.save_game().unwrap(), saved);
