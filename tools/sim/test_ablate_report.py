@@ -116,6 +116,14 @@ def write_run(root, name, germany_wins):
 
 
 class Report(unittest.TestCase):
+    def test_runs_with_no_seed_in_common_cannot_be_paired(self):
+        census = ar.census()
+        with tempfile.TemporaryDirectory() as root:
+            control = census.load(write_run(root, "control", {1}))
+            other = {str(int(seed) + 100): game for seed, game in control.items()}
+            with self.assertRaises(ValueError):
+                census.paired(control, other, "Germany")
+
     def test_writes_the_report_from_two_runs_with_the_census_helpers(self):
         self.assertTrue(os.path.exists(ar.CENSUS), ar.CENSUS)
         with tempfile.TemporaryDirectory() as root:

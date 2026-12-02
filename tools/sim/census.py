@@ -10,7 +10,7 @@ Used by ablate_report.py. Standard library only.
 - paired(control, games, faction): (difference in percentage points, (low, high) 95% bootstrap
   interval, paired seats). Per seed both runs seat the faction in, the faction's win share in that
   game (rule off minus control); the interval resamples those games (BOOTSTRAP draws, fixed RNG
-  seed, so a report is reproducible).
+  seed, so a report is reproducible). Raises ValueError when no seed pairs up.
 """
 
 import glob
@@ -68,7 +68,7 @@ def paired(control, games, faction):
         if before is not None and after is not None:
             diffs.append(after - before)
     if not diffs:
-        return 0.0, (0.0, 0.0), 0
+        raise ValueError(f"no game seats {faction} under the same seed in both runs")
     n = len(diffs)
     rng = random.Random(RNG_SEED)
     means = sorted(sum(rng.choices(diffs, k=n)) / n for _ in range(BOOTSTRAP))
