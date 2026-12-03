@@ -1381,8 +1381,8 @@ export const useGame = create<State>((set, get) => {
             busy: null,
           });
         } else {
-          // Same game and turn (a teammate's diplomacy, or a same-turn reconnect): keep the
-          // host's last verdict on these orders, and leave Ready to the host's seats snapshot.
+          // Same game and turn (a teammate's diplomacy): keep the host's last verdict on these
+          // orders (none after a reconnect, which clears it), and leave Ready to the seats snapshot.
           set({ views: next, orders, errors: [rc.validate(view.me, orders[0])] });
         }
       },
