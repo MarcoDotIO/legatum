@@ -5,7 +5,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { freeGold } from '../deals';
-import { giftForecast } from './GiveGold';
+import { GiftControl, giftForecast } from './GiveGold';
 import { buyChoice } from './CityBuy';
 import { DealGold } from './DiplomacyPanel';
 import type { CityView, Order, PlayerView } from '../types';
@@ -64,5 +64,13 @@ describe('an offer to a team with an offer queued', () => {
     const forecast = container.querySelector('[data-testid=deal-forecast]')!;
     expect(forecast.textContent).toContain('You have 150 Gold');
     expect(forecast.getAttribute('role')).toBeNull();
+  });
+
+  it('a queued gift says what arrives after this turn\'s purchases', () => {
+    const orders: Order[] = [{ type: 'GiveGold', to: 1, amount: 150 }, upgrade];
+    act(() => root.render(<GiftControl view={view(200)} to={1} orders={orders} />));
+    const line = container.querySelector('[data-testid=gift-queued]')!.textContent!;
+    expect(line).toContain('you give 100 Gold to');
+    expect(line).toContain('not all 150 Gold');
   });
 });
