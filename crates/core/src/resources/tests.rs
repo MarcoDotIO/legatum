@@ -1125,3 +1125,51 @@ fn siege_and_upgrades_take_iron_in_list_order() {
             .any(|u| u.owner == P0 && u.kind == UnitKind::Scout)
     );
 }
+
+/// An upgrade refused for Iron costs nothing, so a later upgrade the Gold covers still stands, in
+/// validation as in resolution: with 1 spare Iron and Gold for one upgrade, Siege takes the Iron,
+/// the Spearman's Iron upgrade is refused and the Phalangite (already on Iron) upgrades.
+#[test]
+fn an_upgrade_refused_for_iron_leaves_its_gold_to_a_later_upgrade() {
+    let (mut s, a, _) = siege_game();
+    let spear = spawn_unit(&mut s, P0, UnitKind::Spearman, at(5, 6));
+    let phal = spawn_unit(&mut s, P0, UnitKind::Phalangite, at(5, 5));
+    assert_eq!(spare(&s, P0, Resource::Iron, None), 1);
+    let cost = |u| {
+        crate::rules::units::check_upgrade(&s, P0, u, i32::MAX)
+            .unwrap()
+            .1
+    };
+    let (spear_cost, phal_cost) = (cost(spear), cost(phal));
+    s.player_mut(P0).gold = spear_cost.max(phal_cost);
+    assert!(s.player(P0).gold < spear_cost + phal_cost);
+    let list = vec![
+        siege(a),
+        Order::UpgradeUnit { unit: spear },
+        Order::UpgradeUnit { unit: phal },
+    ];
+    let refused: Vec<usize> = validate_orders(&s, P0, &list)
+        .iter()
+        .map(|e| e.index)
+        .collect();
+    assert_eq!(refused, vec![1]);
+    // The city view's projection charges only the Phalangite's upgrade too.
+    let view = player_view(&s, P0);
+    let mut gold = view.economy.gold;
+    let mut spare_supply = view
+        .supply
+        .iter()
+        .map(|s| (s.resource, s.supplied.total - s.used.total))
+        .collect();
+    crate::rules::cities::apply_view_unit_orders_before_cities(
+        &view,
+        &list,
+        &mut gold,
+        &mut spare_supply,
+    );
+    assert_eq!(gold, s.player(P0).gold - phal_cost);
+    let (next, _) = resolve_turn(&s, &orders(P0, list));
+    assert!(next.units[&a].siege);
+    assert_eq!(next.units[&spear].kind, UnitKind::Spearman);
+    assert_eq!(next.units[&phal].kind, UnitKind::Pikeman);
+}

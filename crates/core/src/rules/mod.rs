@@ -110,6 +110,10 @@ pub(crate) fn project_unit_orders_before_cities(
             ranged_state = Some(projected);
         }
     }
+    // Upgrades and Siege take Gold and strategic supply together in list order, as they resolve:
+    // one refused for supply costs nothing, so a later one can still afford its upgrade.
+    let mut upgraded: Vec<(UnitId, UnitKind)> = Vec::new();
+    let mut taken: BTreeMap<crate::resources::Resource, i32> = BTreeMap::new();
     for (index, order) in orders.iter().enumerate() {
         if units::order_unit(order).is_none() {
             continue;
@@ -130,24 +134,16 @@ pub(crate) fn project_unit_orders_before_cities(
         );
         if let Err(message) = result {
             errors.push(OrderError { index, message });
-        }
-    }
-    // Upgrades and Siege take strategic supply in list order, as they resolve; production sees
-    // what is left.
-    let mut upgraded: Vec<(UnitId, UnitKind)> = Vec::new();
-    let mut taken: BTreeMap<crate::resources::Resource, i32> = BTreeMap::new();
-    for (index, order) in orders.iter().enumerate() {
-        if !matches!(
-            order,
-            Order::UpgradeUnit { .. } | Order::UpgradeSiege { .. }
-        ) || errors.iter().any(|e| e.index == index)
-        {
             continue;
         }
-        if let Order::UpgradeSiege { .. } = order {
+        if let Order::UpgradeSiege { unit } = order {
             if let Some(need) = crate::resources::siege_need() {
                 let earlier = taken.entry(need).or_default();
                 if let Some(reason) = siege::iron_blocker(state, player, *earlier) {
+                    // Resolution charges nothing for a Siege it refuses: give its Gold back.
+                    if let Ok(price) = siege::check(state, player, *unit, i32::MAX, 0) {
+                        gold += price.total;
+                    }
                     errors.push(OrderError {
                         index,
                         message: format!("Siege: {}", units::lowercase_first(&reason)),
