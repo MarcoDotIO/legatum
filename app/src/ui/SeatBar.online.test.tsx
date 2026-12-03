@@ -55,3 +55,23 @@ it('waits for living online players and drops eliminated players from the waitin
   act(() => useGame.setState({ net: { ...useGame.getState().net!, turnSecondsLeft: null } }));
   expect(container.querySelector('[role=timer]')).toBeNull();
 });
+
+it('lets the host remove an open seat no guest has taken, so it stops holding up the turn', async () => {
+  const mock = new FixtureClient();
+  await mock.newGame(await mock.standardSetup('7', 'India', 'Byzantium', 'Ana', 'Ben'));
+  const view = mock.view(0);
+  const seats: SeatStatus[] = view.players.slice(0, 2).map((p, seat) => ({
+    seat, player: p.id, name: p.name, faction: p.faction,
+    connected: seat === 0, reserved: seat === 0, ready: false, orders: 0,
+  }));
+  useGame.setState({
+    client: new RemoteClient(0, 'Ana'), views: [view], humans: [0], seat: 0,
+    ready: [false], orders: [[]], errors: [[]],
+    net: {
+      status: { mode: 'server', has_game: true, turn: view.turn, seats, is_local: true },
+      seats, mySeat: 0, conn: 'open', turnSecondsLeft: null,
+    },
+  });
+  act(() => root.render(<SeatBar />));
+  expect(container.querySelector(`[data-testid=online-seat-1] .remove-player`)).not.toBeNull();
+});

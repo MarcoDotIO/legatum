@@ -734,12 +734,13 @@ impl Host {
                 .connection
                 .and_then(|c| self.connections.get(&c))
                 .is_some_and(|c| c.local);
-            if seat == 0 || held_by_host || s.token.is_none() {
+            if seat == 0 || held_by_host {
                 return Err("There is no other player in that seat.".into());
             }
             // A new credential nobody holds kills the old one and keeps the seat closed to
             // strangers until the host opens it. The seat counts as joined, so it never blocks
-            // the turn (a seat with no connection is skipped when everyone else is ready).
+            // the turn (a seat with no connection is skipped when everyone else is ready). An
+            // open seat no guest has taken yet closes the same way.
             s.token = Some(crate::host::credentials::token()?);
             s.ready = false;
             s.orders.clear();
@@ -2119,6 +2120,17 @@ mod tests {
             1,
             "the host's Ready waits for seat 1 too"
         );
+        // A guest who never comes: the host removes the open seat, and the turn goes on.
+        let mut no_show = Host::new(Some(&file), 5).unwrap();
+        no_show.open_guest_seats();
+        let (h, _h) = peer(&mut no_show);
+        join(&mut no_show, h, 0);
+        no_show.message(h, ready(&no_show, true)).unwrap();
+        assert_eq!(no_show.status(true).turn, 1);
+        no_show
+            .message(h, ClientMessage::GameRemove { seat: 1 })
+            .unwrap();
+        assert_eq!(no_show.status(true).turn, 2);
         let (b, _b) = peer(&mut host);
         join(&mut host, b, 1);
         host.message(b, ready(&host, true)).unwrap();
