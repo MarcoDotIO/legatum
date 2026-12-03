@@ -100,3 +100,38 @@ it('goldTerm formats both lump-sum Gold and 10-turn GPT from the viewer perspect
     { tone: 'cost', text: 'You pay 8 Gold a turn for 10 turns.', icon: 'yield-gold' },
   ]);
 });
+
+it('clearing an amount box leaves it empty, so retyping 50 as 30 gives 30, not 130; the mode buttons set it again', () => {
+  const gold: number[] = [], gpt: number[] = [];
+  function Harness() {
+    const [g, setG] = useState(50);
+    const [p, setP] = useState(5);
+    return <DealGold view={mockView(100, 12)} orders={[]} gold={g} onChange={(v) => { gold.push(v); setG(v); }}
+      goldPerTurn={p} onGptChange={(v) => { gpt.push(v); setP(v); }} />;
+  }
+  act(() => root.render(<Harness />));
+  const box = (label: string) => container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+  const type = (label: string, value: string) => act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box(label), value);
+    box(label).dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  type('Gold you pay', '');
+  expect(box('Gold you pay').value).toBe('');
+  type('Gold you pay', '3');
+  type('Gold you pay', '30');
+  expect(box('Gold you pay').value).toBe('30');
+  expect(gold.at(-1)).toBe(30);
+  // Switching to "You ask" keeps the amount and shows it.
+  const deal = container.querySelector('[data-testid=deal-gold]')!;
+  act(() => [...deal.querySelectorAll<HTMLButtonElement>('.deal-gold-modes > button')].find((b) => b.textContent === 'You ask')!.click());
+  expect(gold.at(-1)).toBe(-30);
+  expect(box('Gold you ask for').value).toBe('30');
+
+  type('Gold a turn you pay', '');
+  expect(box('Gold a turn you pay').value).toBe('');
+  type('Gold a turn you pay', '1');
+  type('Gold a turn you pay', '10');
+  expect(box('Gold a turn you pay').value).toBe('10');
+  expect(gpt.at(-1)).toBe(10);
+});

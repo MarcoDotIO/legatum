@@ -6,7 +6,7 @@ import './GoldStepper.css';
 
 /**
  * `value` is the box's text, so a caller may let it be empty or out of range and say why beside it
- * (Give Gold), or clamp it as it changes (the offer field). The steppers move by `step` within
+ * (Give Gold), or keep its own text and clamp a typed amount (the offer field). The steppers move by `step` within
  * `min`..`max`.
  */
 export function GoldStepper({ value, onChange, min = 1, max, step = 10, label }: {
