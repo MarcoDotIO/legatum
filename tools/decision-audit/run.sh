@@ -77,7 +77,10 @@ rm -rf "$src/audit-in"; cp -R "$tmp/in" "$src/audit-in"
 cmd="tools/sim/build-slot.sh -- cargo build --release -q -p legatum-sim --example decision_audit && \"\${CARGO_TARGET_DIR:-target}\"/release/examples/decision_audit --tape audit-in/tape.json --out audit-out$initial$mem $*"
 echo "decision-audit: engine $engine; $cmd"
 if [ "$local_run" = 1 ]; then
-  (cd "$src" && CARGO_BUILD_JOBS=4 bash -euo pipefail -c "$cmd")
+  # A recorded engine builds in its own worktree's target: the caller's CARGO_TARGET_DIR holds crates
+  # of the same name and version built from other code, which cargo would reuse.
+  keep_target=(); [ "$engine" = here ] || keep_target=(-u CARGO_TARGET_DIR)
+  (cd "$src" && env ${keep_target[@]+"${keep_target[@]}"} CARGO_BUILD_JOBS=4 bash -euo pipefail -c "$cmd")
   cp "$src/audit-out/"* "$out/"
   rm -rf "$src/audit-out"
 else
