@@ -74,7 +74,7 @@ else
   src="$tmp/eng"
 fi
 rm -rf "$src/audit-in"; cp -R "$tmp/in" "$src/audit-in"
-cmd="tools/sim/build-slot.sh -- cargo build --release -q -p legatum-sim --example decision_audit && target/release/examples/decision_audit --tape audit-in/tape.json --out audit-out$initial$mem $*"
+cmd="tools/sim/build-slot.sh -- cargo build --release -q -p legatum-sim --example decision_audit && \"\${CARGO_TARGET_DIR:-target}\"/release/examples/decision_audit --tape audit-in/tape.json --out audit-out$initial$mem $*"
 echo "decision-audit: engine $engine; $cmd"
 if [ "$local_run" = 1 ]; then
   (cd "$src" && CARGO_BUILD_JOBS=4 bash -euo pipefail -c "$cmd")
