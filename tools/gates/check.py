@@ -185,7 +185,7 @@ def changes_media_ref(lines):
     return lines is None or any(MEDIA_REF.search(line) for line in lines)
 
 
-def run_checks(repo, base, tip, kinds, skip=(), land="refs/heads/master"):
+def run_checks(repo, base, tip, kinds, skip, land):
     """[(check name, seconds, [finding lines])] for the deterministic checks the changed paths call for. LAND is the
     ref the branch lands on (CI has origin/master and no local master): the checks read master's rules there."""
     plan = [("hygiene", lambda: load("hygiene").check(repo, base, tip, rules_ref=land)[0]),

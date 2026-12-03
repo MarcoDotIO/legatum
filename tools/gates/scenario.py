@@ -143,7 +143,7 @@ def check_files(root, files, rules_version, engine=True):
     return findings
 
 
-def check(repo, tip, files, land="refs/heads/master"):
+def check(repo, tip, files, land):
     """[finding] for a scenario-only branch: FILES are the `scenarios/lab/*.json` paths it changes, read at TIP
     (a deleted file is skipped). The rules version is LAND's (the ref the branch lands on); the engine is the merging
     checkout's."""
