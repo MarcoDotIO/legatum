@@ -134,4 +134,14 @@ it('clearing an amount box leaves it empty, so retyping 50 as 30 gives 30, not 1
   type('Gold a turn you pay', '10');
   expect(box('Gold a turn you pay').value).toBe('10');
   expect(gpt.at(-1)).toBe(10);
+
+  // Leaving a box at 0 or empty shows the amount the offer still carries.
+  const leave = (label: string) => act(() => { box(label).dispatchEvent(new FocusEvent('focusout', { bubbles: true })); });
+  type('Gold you ask for', '0');
+  leave('Gold you ask for');
+  expect(box('Gold you ask for').value).toBe('30');
+  expect(gold.at(-1)).toBe(-30);
+  type('Gold a turn you pay', '');
+  leave('Gold a turn you pay');
+  expect(box('Gold a turn you pay').value).toBe('10');
 });

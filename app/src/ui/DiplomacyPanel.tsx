@@ -230,19 +230,20 @@ type DealMode = 'none' | 'pay' | 'ask';
 /**
  * An amount box's text (as Give Gold keeps it): clearing the box leaves it empty instead of
  * snapping to 1, and it shows the amount again whenever `value` changes from outside (the mode
- * buttons, "What would it take?").
+ * buttons, "What would it take?") or the box loses focus holding no amount (the offer keeps `value`).
  */
-function useAmountText(value: number): [string, (text: string) => void] {
+function useAmountText(value: number): [string, (text: string) => void, () => void] {
   const [text, setText] = useState(String(Math.abs(value)));
   const [shown, setShown] = useState(value);
   if (value !== shown) { setShown(value); setText(String(Math.abs(value))); }
-  return [text, setText];
+  const settle = () => { if (typedAmount(text, 1) === null) setText(String(Math.abs(value))); };
+  return [text, setText, settle];
 }
 
 /** A typed amount within 1..max, or null while the box is empty or below 1. */
 const typedAmount = (text: string, max: number): number | null => {
   const n = Math.trunc(Number(text));
-  return text.trim() === '' || !(n >= 1) ? null : Math.min(max, n);
+  return !(n >= 1) ? null : Math.min(max, n);
 };
 
 /**
@@ -267,7 +268,7 @@ export function DealGold({ view, orders, gold, onChange, goldPerTurn = 0, onGptC
   useEffect(() => { setNote(null); }, [team, view.turn]);
   const amount = Math.abs(gold);
   const sign = mode === 'ask' ? -1 : 1;
-  const [goldText, setGoldText] = useAmountText(gold);
+  const [goldText, setGoldText, settleGold] = useAmountText(gold);
   const set = (text: string) => { const a = typedAmount(text, MAX_DEAL_GOLD); setGoldText(a === null ? text : String(a)); setNote(null); if (a !== null) { setLast(a); onChange(sign * a); } };
   const pick = (m: DealMode) => { setNote(null); onChange(m === 'none' ? 0 : (m === 'ask' ? -1 : 1) * (amount || last)); };
   const aiTarget = team !== undefined ? aiDealTarget(view, team) : undefined;
@@ -308,7 +309,7 @@ export function DealGold({ view, orders, gold, onChange, goldPerTurn = 0, onGptC
   const [lastGpt, setLastGpt] = useState(5);
   const gptAmount = Math.abs(goldPerTurn);
   const gptSign = gptMode === 'ask' ? -1 : 1;
-  const [gptText, setGptText] = useAmountText(goldPerTurn);
+  const [gptText, setGptText, settleGpt] = useAmountText(goldPerTurn);
   const setGpt = (text: string) => {
     if (!onGptChange) return;
     const a = typedAmount(text, MAX_DEAL_GPT);
@@ -326,7 +327,7 @@ export function DealGold({ view, orders, gold, onChange, goldPerTurn = 0, onGptC
     <div className="deal-gold-modes">
       {([['none', 'No Gold'], ['pay', 'You pay'], ['ask', 'You ask']] as const).map(([m, text]) =>
         <button key={m} type="button" className={`deal-mode${mode === m ? ' on' : ''}`} aria-pressed={mode === m} onClick={() => pick(m)}>{text}</button>)}
-      {mode !== 'none' && <GoldStepper value={goldText} onChange={set} max={MAX_DEAL_GOLD} step={DEAL_GOLD_STEP} label={mode === 'pay' ? 'Gold you pay' : 'Gold you ask for'} />}
+      {mode !== 'none' && <GoldStepper value={goldText} onChange={set} onBlur={settleGold} max={MAX_DEAL_GOLD} step={DEAL_GOLD_STEP} label={mode === 'pay' ? 'Gold you pay' : 'Gold you ask for'} />}
       {canAsk && kinds.map((kind) => (
         <button key={kind} type="button" className="deal-mode deal-suggest" data-testid="deal-suggest" data-treaty-kind={kind} onClick={() => ask(kind)}>
           {kinds.length > 1 ? `What would it take? (${treatyLabel(kind)})` : 'What would it take?'}
@@ -342,7 +343,7 @@ export function DealGold({ view, orders, gold, onChange, goldPerTurn = 0, onGptC
       <div className="deal-gold-modes">
         {([['none', 'None', 'No Gold a turn'], ['pay', 'You pay', 'You pay Gold a turn'], ['ask', 'You ask', 'You ask Gold a turn']] as const).map(([m, text, aria]) =>
           <button key={m} type="button" className={`deal-mode${gptMode === m ? ' on' : ''}`} aria-label={aria} aria-pressed={gptMode === m} onClick={() => pickGpt(m)}>{text}</button>)}
-        {gptMode !== 'none' && <GoldStepper value={gptText} onChange={setGpt} max={MAX_DEAL_GPT} step={DEAL_GPT_STEP} label={gptMode === 'pay' ? 'Gold a turn you pay' : 'Gold a turn you ask for'} />}
+        {gptMode !== 'none' && <GoldStepper value={gptText} onChange={setGpt} onBlur={settleGpt} max={MAX_DEAL_GPT} step={DEAL_GPT_STEP} label={gptMode === 'pay' ? 'Gold a turn you pay' : 'Gold a turn you ask for'} />}
       </div>
       {gptForecast && (gptForecast.error
         ? <p className="order-error deal-forecast" role="alert" data-testid="deal-gpt-forecast"><Amounts text={gptForecast.error} /></p>
