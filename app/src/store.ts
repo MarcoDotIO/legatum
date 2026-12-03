@@ -1380,7 +1380,11 @@ export const useGame = create<State>((set, get) => {
             lastHash: null,
             busy: null,
           });
-        } else set({ views: next, orders, errors: [[]], ready: [false] });
+        } else {
+          // Same game and turn (a teammate's diplomacy, or a same-turn reconnect): keep the
+          // host's last verdict on these orders, and leave Ready to the host's seats snapshot.
+          set({ views: next, orders, errors: [rc.validate(view.me, orders[0])] });
+        }
       },
     });
     rc.connect();
