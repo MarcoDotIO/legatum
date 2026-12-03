@@ -1096,7 +1096,32 @@ fn siege_and_upgrades_take_iron_in_list_order() {
         .map(|e| e.index)
         .collect();
     assert_eq!(refused, vec![2]);
-    let (next, _) = resolve_turn(&s, &orders(P0, list));
+    let (next, _) = resolve_turn(&s, &orders(P0, list.clone()));
     assert!(next.units[&a].siege && next.units[&b].siege);
     assert_eq!(next.units[&c].kind, UnitKind::Spearman);
+
+    // The refused upgrade costs nothing, so a purchase its Gold would have blocked still stands.
+    let city = s.cities.values().find(|c| c.owner == P0).unwrap().id;
+    let scout = ProductionItem::Unit {
+        unit: UnitKind::Scout,
+    };
+    let price = crate::economy::buy_cost_for(&s, &s.cities[&city], scout).unwrap();
+    let upgrade = crate::rules::units::check_upgrade(&s, P0, c, i32::MAX)
+        .unwrap()
+        .1;
+    assert!(upgrade > 0);
+    s.player_mut(P0).gold = price + upgrade - 1;
+    let mut list = list;
+    list.push(Order::BuyItem { city, item: scout });
+    let refused: Vec<usize> = validate_orders(&s, P0, &list)
+        .iter()
+        .map(|e| e.index)
+        .collect();
+    assert_eq!(refused, vec![2]);
+    let (next, _) = resolve_turn(&s, &orders(P0, list));
+    assert!(
+        next.units
+            .values()
+            .any(|u| u.owner == P0 && u.kind == UnitKind::Scout)
+    );
 }

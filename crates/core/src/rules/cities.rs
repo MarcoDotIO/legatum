@@ -661,9 +661,13 @@ fn apply_view_unit_orders_before_cities(
         .collect();
     let mut acted: BTreeSet<UnitId> = BTreeSet::new();
     let mut disbanded: Vec<UnitId> = Vec::new();
-    // In list order: (unit, its upgrade form or `None` for a Siege purchase, supply it takes).
-    let mut candidates: Vec<(UnitId, Option<UnitKind>, Option<crate::resources::Resource>)> =
-        Vec::new();
+    // In list order: (unit, its upgrade form or `None` for a Siege purchase, supply it takes, Gold).
+    let mut candidates: Vec<(
+        UnitId,
+        Option<UnitKind>,
+        Option<crate::resources::Resource>,
+        i32,
+    )> = Vec::new();
 
     for order in orders {
         let Some(id) = super::units::order_unit(order) else {
@@ -695,7 +699,7 @@ fn apply_view_unit_orders_before_cities(
                     && *gold >= cost
                 {
                     *gold -= cost;
-                    candidates.push((id, Some(to), u.upgrade_need));
+                    candidates.push((id, Some(to), u.upgrade_need, cost));
                 }
             }
             Order::UpgradeSiege { .. } => {
@@ -704,7 +708,7 @@ fn apply_view_unit_orders_before_cities(
                     && *gold >= offer.price.total
                 {
                     *gold -= offer.price.total;
-                    candidates.push((id, None, crate::resources::siege_need()));
+                    candidates.push((id, None, crate::resources::siege_need(), offer.price.total));
                 }
             }
             _ => {}
@@ -715,10 +719,12 @@ fn apply_view_unit_orders_before_cities(
     let mut taken: BTreeMap<crate::resources::Resource, i32> = BTreeMap::new();
     let mut upgraded: Vec<(UnitId, UnitKind)> = Vec::new();
     let mut sieged: Vec<UnitId> = Vec::new();
-    for (id, to, need) in candidates {
+    for (id, to, need, cost) in candidates {
         if let Some(res) = need {
             let earlier = taken.entry(res).or_default();
             if start_spare.get(&res).copied().unwrap_or(0) - *earlier <= 0 {
+                // Refused for supply: resolution charges nothing for it.
+                *gold += cost;
                 continue;
             }
             *earlier += 1;

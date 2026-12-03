@@ -175,6 +175,10 @@ pub(crate) fn project_unit_orders_before_cities(
             let earlier = taken.entry(need).or_default();
             if let Some(reason) = crate::resources::upgrade_blocker(state, player, u, to, *earlier)
             {
+                // Resolution charges nothing for an upgrade it refuses: give its Gold back.
+                if let Ok((_, cost)) = units::check_upgrade(state, player, *unit, i32::MAX) {
+                    gold += cost;
+                }
                 errors.push(OrderError {
                     index,
                     message: format!(
